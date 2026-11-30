@@ -142,11 +142,13 @@ function splitAccent(full: string, accent: string) {
 const hookText = splitAccent(hero.hook, hero.hookAccent);
 const turnText = splitAccent(hero.turn, hero.turnAccent);
 
+/* blur is in viewBox units (out of focus, close to the lens); it is baked into the SVG
+   so it is drawn once, not re-applied by the compositor on every frame */
 const beans = [
-  { cls: 'bean-1', rot: -24 },
-  { cls: 'bean-2', rot: 38 },
-  { cls: 'bean-3', rot: 112 },
-  { cls: 'bean-4', rot: -70 },
+  { cls: 'bean-1', rot: -24, blur: 2.5 },
+  { cls: 'bean-2', rot: 38, blur: 2.5 },
+  { cls: 'bean-3', rot: 112, blur: 3.3 },
+  { cls: 'bean-4', rot: -70, blur: 3.6 },
 ];
 ---
 
@@ -159,7 +161,6 @@ const beans = [
           <div class="sky-dawn"></div>
           <div class="sky-rise" data-sky-rise></div>
           <div class="sky-day" data-sky-day></div>
-          <div class="sky-grain"></div>
         </div>
         <!-- the sun: a wide soft bloom, faint rays through the morning haze, then the bright disc -->
         <div class="sun-wrap" aria-hidden="true" data-sun>
@@ -737,13 +738,18 @@ const beans = [
 
           <!-- FOREGROUND: a few beans, close to the lens -->
           {
-            beans.map((b) => (
+            beans.map((b, i) => (
               <div class:list={['layer bean', b.cls]} data-bean>
                 <div class="mp" data-depth="40">
                   <svg viewBox="0 0 100 70" style={`transform:rotate(${b.rot}deg)`} focusable="false">
-                    <ellipse cx="50" cy="35" rx="46" ry="31" style="fill:var(--color-roast-800)" />
-                    <ellipse cx="42" cy="26" rx="26" ry="12" style="fill:var(--color-roast-600);opacity:.7" />
-                    <path d="M8 36c14-10 26 8 42 0s28-12 42-2" fill="none" style="stroke:var(--color-roast-950)" stroke-width="5" stroke-linecap="round" />
+                    <filter id={`beanBlur${i}`} x="-25%" y="-35%" width="150%" height="170%">
+                      <feGaussianBlur stdDeviation={b.blur} />
+                    </filter>
+                    <g filter={`url(#beanBlur${i})`}>
+                      <ellipse cx="50" cy="35" rx="46" ry="31" style="fill:var(--color-roast-800)" />
+                      <ellipse cx="42" cy="26" rx="26" ry="12" style="fill:var(--color-roast-600);opacity:.7" />
+                      <path d="M8 36c14-10 26 8 42 0s28-12 42-2" fill="none" style="stroke:var(--color-roast-950)" stroke-width="5" stroke-linecap="round" />
+                    </g>
                   </svg>
                 </div>
               </div>
@@ -860,12 +866,6 @@ const beans = [
     position: absolute;
     inset: 0;
   }
-  /* film grain over the sky: noise dithers the long gradients so they never band */
-  .sky > .sky-grain {
-    background: url('/textures/grain.webp') repeat 0 0 / 200px;
-    mix-blend-mode: soft-light;
-    opacity: 0.22;
-  }
   .sky-rise {
     background: linear-gradient(
       to bottom,
@@ -935,14 +935,14 @@ const beans = [
     opacity: 0.32;
     background: repeating-conic-gradient(
       from 4deg,
-      color-mix(in oklab, var(--color-gold-200) 80%, transparent) 0deg 1.6deg,
-      transparent 3.4deg 9deg,
-      color-mix(in oklab, var(--color-foam-50) 50%, transparent) 10deg 10.8deg,
-      transparent 12.5deg 19deg
+      transparent 0deg,
+      color-mix(in oklab, var(--color-gold-200) 70%, transparent) 1.6deg,
+      transparent 4.4deg 9deg,
+      color-mix(in oklab, var(--color-foam-50) 45%, transparent) 10.4deg,
+      transparent 12.6deg 19deg
     );
     -webkit-mask-image: radial-gradient(circle, #000 6%, rgb(0 0 0 / 0.45) 22%, transparent 48%);
     mask-image: radial-gradient(circle, #000 6%, rgb(0 0 0 / 0.45) 22%, transparent 48%);
-    filter: blur(3px);
   }
   :global(html.motion) .sun-wrap,
   :global(html.motion) .sun-rays {
@@ -1199,7 +1199,6 @@ const beans = [
   .bean {
     width: clamp(3.5rem, 9vw, 7.5rem);
     aspect-ratio: 100 / 70;
-    filter: blur(3px);
   }
   .bean-1 {
     left: 2%;
@@ -1209,18 +1208,15 @@ const beans = [
     left: 20%;
     bottom: -4%;
     width: clamp(2.6rem, 6vw, 5rem);
-    filter: blur(2px);
   }
   .bean-3 {
     right: 30%;
     bottom: -5%;
-    filter: blur(4px);
   }
   .bean-4 {
     right: -2%;
     bottom: 12%;
     width: clamp(2.4rem, 5vw, 4.2rem);
-    filter: blur(2.5px);
   }
   @media (max-width: 899px) {
     .bean-3 {
@@ -1232,13 +1228,16 @@ const beans = [
     }
   }
 
-  /* ---------- performance: phones & tablets ----------
+  /* ---------- performance (every device) ----------
      Each part that moves or fades gets its own GPU layer, so scrolling only
-     moves/fades finished pictures instead of repainting the illustration. */
+     moves/fades finished pictures instead of repainting and re-rasterising the
+     illustration every frame. (Without this, desktop Chrome redraws every layer at
+     each new camera scale.) Blurs are baked into the SVGs for the same reason: a CSS
+     blur() on a moving layer is recomputed by the compositor on every frame. */
   .stage {
     contain: paint;
   }
-  @media (max-width: 899px), (pointer: coarse) {
+  @media all {
     :global(html.motion) .stage-inner,
     :global(html.motion) .layer,
     :global(html.motion) .sun-wrap,
@@ -1262,6 +1261,16 @@ const beans = [
     :global(html.motion) .cup-dawn,
     :global(html.motion [data-hero-stage] [data-cup-steam]) {
       will-change: transform, opacity;
+    }
+    /* the coffee rises inside its own small layer, so only that patch redraws */
+    :global(html.motion [data-hero-stage] .cup-fill) {
+      will-change: transform;
+    }
+  }
+  /* mouse parallax moves the inner wrappers: keep each one its own layer too */
+  @media (pointer: fine) {
+    :global(html.motion) [data-hero-stage] .mp {
+      will-change: transform;
     }
   }
 

@@ -4,8 +4,6 @@
 //   public/textures/speckle.webp  fine grit for pavement, clay tiles, crema
 //   public/textures/limewash.webp broad soft relief, laid over the plaster at a
 //                                 different tile size so neither repeat shows
-//   public/textures/grain.webp    neutral film grain that dithers the sky
-//                                 gradients (stops colour banding)
 //
 // Technique: SVG filter noise (feTurbulence, stitched so it tiles) lit with
 // feDiffuseLighting, then turned into an alpha map (dark colour + varying
@@ -44,25 +42,6 @@ async function bake(name, { w, h, filter, rgb, gain, floor = 0, invert = false }
   }
   await sharp(out, { raw: { width: w, height: h, channels: 4 } })
     .webp({ quality: 82, alphaQuality: 80, effort: 6 })
-    .toFile(`${OUT}/${name}.webp`);
-  console.log('saved', `${OUT}/${name}.webp`);
-}
-
-/** Plain noise as neutral grey around 50%, fully opaque: for an overlay blend
-    (lighter and darker than the base in equal measure, so colours don't shift). */
-async function bakeGrain(name, { w, h, filter, spread }) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
-    <filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${filter}</filter>
-    <rect width="${w}" height="${h}" filter="url(#f)"/>
-  </svg>`;
-  const { data } = await sharp(Buffer.from(svg)).greyscale().raw().toBuffer({ resolveWithObject: true });
-  let sum = 0;
-  for (const v of data) sum += v;
-  const mean = sum / data.length;
-  const out = Buffer.alloc(w * h);
-  for (let i = 0; i < w * h; i++) out[i] = Math.max(0, Math.min(255, Math.round(128 + (data[i] - mean) * spread)));
-  await sharp(out, { raw: { width: w, height: h, channels: 1 } })
-    .webp({ quality: 80, effort: 6 })
     .toFile(`${OUT}/${name}.webp`);
   console.log('saved', `${OUT}/${name}.webp`);
 }
@@ -134,13 +113,4 @@ await bake('limewash', {
     <feDiffuseLighting in="height" surfaceScale="2" diffuseConstant="1" lighting-color="#fff">
       <feDistantLight azimuth="-45" elevation="60"/>
     </feDiffuseLighting>`,
-});
-
-// Film grain: the "grainy gradients" noise (fractalNoise, baseFrequency 0.65,
-// 3 octaves, stitched), centred on mid grey for an overlay blend.
-await bakeGrain('grain', {
-  w: 200,
-  h: 200,
-  spread: 2.2,
-  filter: `<feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="5" stitchTiles="stitch"/>`,
 });
