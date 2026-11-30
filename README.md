@@ -23,7 +23,7 @@ npm run dev        # http://localhost:4321
 | `npm run preview` | Serve the build locally |
 | `npm run check` | TypeScript and Astro type check |
 | `npm run icons` | Re-render the PNG icons from `public/favicon.svg` |
-| `npm run textures` | Re-bake the hero's material textures (plaster, wood, grit) into `public/textures/` |
+| `npm run textures` | Re-bake the hero's material textures (plaster, limewash, wood, grit, sky grain) into `public/textures/` |
 | `npm run screenshot` | Re-capture `screenshot.png` (1600×1000) and `public/og.png` (1200×630) after a build. Needs `npx playwright install chromium` once. |
 
 ## Where things live
