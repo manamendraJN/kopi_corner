@@ -8,12 +8,32 @@
 import Cup from './Cup.astro';
 import { hero, whatsappHref } from '../content/site';
 
-/* Distant rooftops, generated once at build time (deterministic). */
+/* Distant rooftops, generated once at build time (deterministic).
+   Atmospheric perspective: detail fades with distance, so only the nearest row gets
+   windows (`win`); a few of those are lit before sunrise (`lit`). */
 function rooftops(seed: number, base: number, minH: number, maxH: number) {
   let s = seed;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   let x = -40;
   let d = '';
+  let win = '';
+  let lit = '';
+  const windows = (bx: number, bw: number, top: number) => {
+    const cols = Math.floor((bw - 24) / 34);
+    const rows = Math.floor((base - top - 40) / 44);
+    const pad = (bw - cols * 34 + 14) / 2;
+    for (let row = 0; row < rows; row++) {
+      for (let c = 0; c < cols; c++) {
+        const roll = r();
+        if (roll < 0.22) continue; // a shuttered or missing window
+        const wx = Math.round(bx + pad + c * 34);
+        const wy = Math.round(top + 22 + row * 44);
+        const rect = `M${wx} ${wy}h14v20h-14Z`;
+        if (roll > 0.9) lit += rect;
+        else win += rect;
+      }
+    }
+  };
   while (x < 2440) {
     const w = Math.round(80 + r() * 160);
     const h = Math.round(minH + r() * (maxH - minH));
@@ -32,11 +52,14 @@ function rooftops(seed: number, base: number, minH: number, maxH: number) {
       const rh = Math.round(36 + r() * 28);
       d += `M${x} ${base}V${top}L${x + Math.round(w / 2)} ${top - rh}L${x + w} ${top}V${base}Z`;
     }
+    windows(x, w, top);
     x += w + Math.round(r() * 14) - 4;
   }
-  return d;
+  return { d, win, lit };
 }
-const backRow = rooftops(11, 520, 210, 360);
+/* three rows, farthest first: each step back is lighter, cooler, flatter and simpler */
+const skyline = rooftops(47, 520, 290, 430).d;
+const backRow = rooftops(11, 520, 210, 360).d;
 
 /* Street tree canopy: many overlapping leaf clusters, lit by the low morning sun (top-right,
    where the sun sits in the sky, so the tree, the cafe and the cup all share one light). */
@@ -62,7 +85,8 @@ const leaves = canopy(5);
 const canopyMass = 'M44 186c-14-30 4-62 34-70 12-30 46-44 76-36 26-22 66-16 84 8 34 2 56 34 46 64 12 22-8 44-30 40-26 14-60 10-80 2-30 10-70 10-92 0-22 6-36 2-38-8Z';
 const trunk =
   'M154 416c3-48 4-104-2-150-14-22-38-44-64-60l7-8c24 13 44 30 56 48 1-30 8-58 24-84l9 4c-13 28-19 56-20 86 15-24 38-42 66-52l4 8c-30 13-53 35-62 64-2 50 1 100 7 144Z';
-const frontRow = rooftops(29, 520, 120, 250);
+const front = rooftops(29, 520, 120, 250);
+const frontRow = front.d;
 
 /* Clay roof: rows of barrel tiles running down the slope (they converge toward the ridge),
    and the round tile ends along the eave. */
@@ -72,6 +96,43 @@ const roofRibs = Array.from({ length: RIB_COUNT + 1 }, (_, i) => {
   return { x1: 150 + t * 330, x2: 72 + t * 486 };
 });
 const eaveEnds = Array.from({ length: RIB_COUNT }, (_, i) => 72 + ((i + 0.5) / RIB_COUNT) * 486);
+
+/* Kraft paper labels on the bean jars, hand-torn top and bottom.
+   Torn paper has layers: a lighter inner layer shows as a ragged band along the tear,
+   and stray fibres stick out past the edge. So each label is drawn three times:
+   the pale exposed layer (torn a little wider), the kraft face, and the fibres. */
+function tornLabel(seed: number, x1: number, x2: number, y1: number, y2: number) {
+  let s = seed;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const edge = (y: number, dir: -1 | 1, spread: number, amp: number) => {
+    const pts: [number, number][] = [];
+    for (let x = x1; x < x2; x += 2.5 + r() * 3.5) {
+      const nick = r() < 0.12 ? r() * amp * 1.6 : 0; // the odd deeper bite
+      pts.push([+x.toFixed(1), +(y + dir * spread + (r() - 0.5) * amp + dir * nick).toFixed(1)]);
+    }
+    pts.push([x2, +(y + dir * spread).toFixed(1)]);
+    return pts;
+  };
+  const shape = (spread: number, amp: number) => {
+    const top = edge(y1, -1, spread, amp);
+    const bottom = edge(y2, 1, spread, amp).reverse();
+    return `M${top.map((p) => p.join(' ')).join('L')}L${bottom.map((p) => p.join(' ')).join('L')}Z`;
+  };
+  const paper = shape(1.6, 3.2);
+  const kraft = shape(0, 2.4);
+  let fibres = '';
+  for (const [y, dir] of [[y1, -1], [y2, 1]] as const) {
+    for (let x = x1 + 2; x < x2 - 2; x += 3 + r() * 6) {
+      if (r() < 0.45) continue;
+      const len = 1.8 + r() * 3.2;
+      const lean = (r() - 0.5) * 3;
+      const y0 = y + dir * 1.4;
+      fibres += `M${x.toFixed(1)} ${y0.toFixed(1)}q${(lean / 2).toFixed(1)} ${(dir * len * 0.6).toFixed(1)} ${lean.toFixed(1)} ${(dir * len).toFixed(1)}`;
+    }
+  }
+  return { paper, kraft, fibres, x1, x2, y1, y2 };
+}
+const labels = [tornLabel(17, 22, 118, 170, 226), tornLabel(31, 160, 248, 214, 254)];
 
 /* One phrase of each headline is set in italic (the editorial accent). */
 function splitAccent(full: string, accent: string) {
@@ -98,6 +159,7 @@ const beans = [
           <div class="sky-dawn"></div>
           <div class="sky-rise" data-sky-rise></div>
           <div class="sky-day" data-sky-day></div>
+          <div class="sky-grain"></div>
         </div>
         <!-- the sun: a wide soft bloom, faint rays through the morning haze, then the bright disc -->
         <div class="sun-wrap" aria-hidden="true" data-sun>
@@ -111,12 +173,29 @@ const beans = [
           <div class="layer far" data-cam="far">
             <div class="mp stack" data-depth="5">
               <svg viewBox="0 0 2400 520" preserveAspectRatio="xMidYMax slice" focusable="false">
+                <defs>
+                  <!-- paper-cut separation: each row sits on a soft, blurred dark copy of itself,
+                       nudged away from the sun, so the rows read as layers stacked in depth -->
+                  <filter id="rowShadow" x="-2%" y="-10%" width="104%" height="120%">
+                    <feGaussianBlur stdDeviation="7"></feGaussianBlur>
+                  </filter>
+                </defs>
+                <path d={skyline} class="roofs-sky"></path>
+                <path d={backRow} class="row-shadow" filter="url(#rowShadow)" transform="translate(-9 3)"></path>
                 <path d={backRow} class="roofs-back"></path>
+                <path d={frontRow} class="row-shadow" filter="url(#rowShadow)" transform="translate(-9 3)"></path>
                 <path d={frontRow} class="roofs-front"></path>
+                <path d={front.win + front.lit} class="roofs-win"></path>
               </svg>
               <svg class="overlay" data-dawn viewBox="0 0 2400 520" preserveAspectRatio="xMidYMax slice" focusable="false">
+                <path d={skyline} class="roofs-sky-dawn"></path>
+                <path d={backRow} class="row-shadow" filter="url(#rowShadow)" transform="translate(-9 3)"></path>
                 <path d={backRow} class="roofs-back-dawn"></path>
+                <path d={frontRow} class="row-shadow" filter="url(#rowShadow)" transform="translate(-9 3)"></path>
                 <path d={frontRow} class="roofs-front-dawn"></path>
+                <path d={front.win} class="roofs-win-dawn"></path>
+                <!-- early risers: a few kitchens already lit before sunrise -->
+                <path d={front.lit} class="roofs-lit"></path>
               </svg>
             </div>
           </div>
@@ -222,6 +301,10 @@ const beans = [
                   <pattern id="plasterTex" width="128" height="128" patternUnits="userSpaceOnUse">
                     <image href="/textures/plaster.webp" width="128" height="128"></image>
                   </pattern>
+                  <!-- a broad limewash relief at a different scale breaks up the plaster's repeat -->
+                  <pattern id="limewashTex" width="210" height="210" patternUnits="userSpaceOnUse">
+                    <image href="/textures/limewash.webp" width="210" height="210"></image>
+                  </pattern>
                   <pattern id="speckleTex" width="96" height="96" patternUnits="userSpaceOnUse">
                     <image href="/textures/speckle.webp" width="96" height="96"></image>
                   </pattern>
@@ -296,6 +379,7 @@ const beans = [
                 <path d="M2 180 92 146V640L2 612Z" style="fill:var(--color-foam-300)"></path>
                 <path d="M2 180 92 146V640L2 612Z" style="fill:var(--color-roast-600);opacity:.42"></path>
                 <path d="M2 180 92 146V640L2 612Z" style="fill:url(#plasterTex);opacity:.55"></path>
+                <path d="M2 180 92 146V640L2 612Z" style="fill:url(#limewashTex);opacity:.4"></path>
                 <path d="M20 262 66 248v92l-46 12Z" style="fill:url(#glass)"></path>
                 <path d="M20 262 66 248v92l-46 12Z" style="fill:url(#sheen);opacity:.6"></path>
                 <path d="M20 262 32 258v92l-12 3ZM54 252l12-4v92l-12 3Z" style="fill:url(#louvre)"></path>
@@ -306,7 +390,8 @@ const beans = [
                 <!-- front wall: lime plaster, lit from the right -->
                 <rect x="92" y="138" width="448" height="502" style="fill:url(#wallFront)"></rect>
                 <rect x="92" y="138" width="448" height="502" style="fill:url(#wallLight)"></rect>
-                <rect x="92" y="138" width="448" height="502" style="fill:url(#plasterTex);opacity:.5"></rect>
+                <rect x="92" y="138" width="448" height="502" style="fill:url(#plasterTex);opacity:.42"></rect>
+                <rect x="92" y="138" width="448" height="502" style="fill:url(#limewashTex);opacity:.34"></rect>
                 <!-- skirting -->
                 <rect x="92" y="600" width="448" height="40" style="fill:var(--color-foam-300)"></rect>
                 <rect x="92" y="600" width="448" height="40" style="fill:url(#speckleTex);opacity:.45"></rect>
@@ -563,6 +648,13 @@ const beans = [
                     <stop offset=".25" style="stop-color:var(--color-roast-600)"></stop>
                     <stop offset="1" style="stop-color:var(--color-roast-800)"></stop>
                   </linearGradient>
+                  <!-- a label wrapped round a cylinder: it turns away into shade at the sides -->
+                  <linearGradient id="labelWrap" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" style="stop-color:var(--color-roast-900);stop-opacity:.42"></stop>
+                    <stop offset=".28" style="stop-color:var(--color-roast-900);stop-opacity:0"></stop>
+                    <stop offset=".8" style="stop-color:var(--color-gold-200);stop-opacity:.18"></stop>
+                    <stop offset="1" style="stop-color:var(--color-roast-900);stop-opacity:.2"></stop>
+                  </linearGradient>
                   <linearGradient id="lidBrass" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" style="stop-color:var(--color-gold-200)"></stop>
                     <stop offset=".35" style="stop-color:var(--color-gold-500)"></stop>
@@ -592,6 +684,32 @@ const beans = [
                 <rect x="245" y="170" width="4" height="100" rx="2" style="fill:var(--color-gold-200);opacity:.4"></rect>
                 <rect x="156" y="116" width="96" height="26" rx="6" style="fill:url(#lidBrass)"></rect>
                 <rect x="156" y="138" width="96" height="4" style="fill:var(--color-roast-950);opacity:.3"></rect>
+
+                <!-- hand-torn kraft labels -->
+                {
+                  labels.map((l, i) => (
+                    <g>
+                      <path d={l.paper} transform="translate(.8 1.4)" style="fill:var(--color-roast-950);opacity:.28" />
+                      <path d={l.paper} style="fill:var(--color-foam-100)" />
+                      <path d={l.kraft} style="fill:var(--color-crema-300)" />
+                      <path d={l.kraft} style="fill:url(#speckleTex);opacity:.35" />
+                      <path d={l.kraft} style="fill:url(#labelWrap)" />
+                      <path d={l.fibres} fill="none" style="stroke:var(--color-foam-50);opacity:.9" stroke-width=".7" stroke-linecap="round" />
+                      {i === 0 ? (
+                        <g>
+                          <path d={`M${l.x1 + 14} ${l.y1 + 11}H${l.x2 - 14}M${l.x1 + 14} ${l.y2 - 11}H${l.x2 - 14}`} style="stroke:var(--color-roast-800);opacity:.55" stroke-width=".8" />
+                          <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 + 6} text-anchor="middle" class="label-text">KOPI</text>
+                        </g>
+                      ) : (
+                        <g style="opacity:.6">
+                          <circle cx={(l.x1 + l.x2) / 2} cy={(l.y1 + l.y2) / 2} r="12" fill="none" style="stroke:var(--color-terra-600)" stroke-width="1.2" />
+                          <ellipse cx={(l.x1 + l.x2) / 2} cy={(l.y1 + l.y2) / 2} rx="4.5" ry="6.5" transform={`rotate(-25 ${(l.x1 + l.x2) / 2} ${(l.y1 + l.y2) / 2})`} style="fill:var(--color-terra-600)" />
+                          <path d={`M${(l.x1 + l.x2) / 2 - 2} ${(l.y1 + l.y2) / 2 - 5}q3 5 0 10`} fill="none" style="stroke:var(--color-crema-300)" stroke-width="1" transform={`rotate(-25 ${(l.x1 + l.x2) / 2} ${(l.y1 + l.y2) / 2})`} />
+                        </g>
+                      )}
+                    </g>
+                  ))
+                }
               </svg>
               <svg class="overlay dawn-tint" data-dawn viewBox="0 0 270 300" focusable="false">
                 <rect x="10" y="42" width="120" height="250" rx="20"></rect>
@@ -741,6 +859,12 @@ const beans = [
   .sky > div {
     position: absolute;
     inset: 0;
+  }
+  /* film grain over the sky: noise dithers the long gradients so they never band */
+  .sky > .sky-grain {
+    background: url('/textures/grain.webp') repeat 0 0 / 200px;
+    mix-blend-mode: soft-light;
+    opacity: 0.22;
   }
   .sky-rise {
     background: linear-gradient(
@@ -917,18 +1041,45 @@ const beans = [
     height: var(--far-h);
     transform-origin: 55% 100%;
   }
-  /* distance = haze: far roofs take on the colour of the sky behind them */
+  /* atmospheric perspective: the farther a row, the more it takes on the colour of the
+     sky at the horizon (warm gold at sunrise, cooled a little by the blue above), and
+     the less contrast and detail it keeps. Changes step gently, row by row. */
+  .far {
+    will-change: transform; /* the blurred row shadows rasterise once, not every frame */
+  }
+  .roofs-sky {
+    fill: color-mix(in oklab, color-mix(in oklab, var(--color-gold-200) 72%, var(--color-dawn-300)) 84%, var(--color-roast-500));
+  }
   .roofs-back {
-    fill: color-mix(in oklab, var(--color-roast-500) 38%, var(--color-gold-300));
+    fill: color-mix(in oklab, color-mix(in oklab, var(--color-roast-500) 40%, var(--color-gold-300)) 90%, var(--color-dawn-300));
   }
   .roofs-front {
     fill: color-mix(in oklab, var(--color-roast-600) 62%, var(--color-gold-300));
   }
+  .roofs-win {
+    fill: var(--color-roast-800);
+    opacity: 0.22;
+  }
+  .row-shadow {
+    fill: var(--color-roast-950);
+    opacity: 0.2;
+  }
+  .roofs-sky-dawn {
+    fill: color-mix(in oklab, var(--color-dawn-700) 75%, var(--color-dawn-500));
+  }
   .roofs-back-dawn {
-    fill: color-mix(in oklab, var(--color-dawn-700) 70%, var(--color-dawn-500));
+    fill: color-mix(in oklab, var(--color-dawn-900) 35%, var(--color-dawn-700));
   }
   .roofs-front-dawn {
-    fill: color-mix(in oklab, var(--color-dawn-900) 65%, var(--color-dawn-700));
+    fill: color-mix(in oklab, var(--color-dawn-900) 82%, var(--color-dawn-700));
+  }
+  .roofs-win-dawn {
+    fill: var(--color-dawn-950);
+    opacity: 0.35;
+  }
+  .roofs-lit {
+    fill: var(--color-gold-300);
+    opacity: 0.85;
   }
 
   .ground {
@@ -980,6 +1131,13 @@ const beans = [
     font-size: 24px;
     letter-spacing: 6px;
     fill: var(--color-gold-300);
+  }
+  .label-text {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: 4px;
+    fill: var(--color-roast-800);
   }
   /* the carved edge under the gilt */
   .sign-cut {

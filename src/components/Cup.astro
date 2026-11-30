@@ -75,7 +75,7 @@ const wispPaths = [
         <stop offset=".6" style="stop-color:var(--color-foam-50);stop-opacity:.55"></stop>
         <stop offset="1" style="stop-color:var(--color-foam-50);stop-opacity:0"></stop>
       </linearGradient>
-      <filter id={id('steamWarp')} x="-60%" y="-10%" width="220%" height="120%">
+      <filter id={id('steamWarp')} x="-60%" y="-10%" width="220%" height="120%" color-interpolation-filters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="0.011 0.028" numOctaves="2" seed="7"></feTurbulence>
         <feDisplacementMap in="SourceGraphic" scale="44" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
       </filter>
