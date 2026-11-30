@@ -92,8 +92,11 @@ export const pages = {
 export const hero = {
   eyebrow: `Kopi Corner · ${business.city}`,
   hook: 'Your morning starts here.',
+  /** the part of the headline set in italic (must be the end of the line above) */
+  hookAccent: 'starts here.',
   hookLine: 'A real cup and a quiet minute, before the day rushes in.',
   turn: 'The cafe wakes up.',
+  turnAccent: 'wakes up.',
   turnLine: `The shutter goes up at ${firstPour}. The kopi is poured, the oven is warm.`,
   scrollCue: 'Scroll to open up',
 };

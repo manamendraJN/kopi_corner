@@ -43,6 +43,10 @@ export function initHero() {
   tl.fromTo(q('[data-sky-rise]'), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.08);
   tl.fromTo(q('[data-sky-day]'), { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.3);
   tl.fromTo(q('[data-dawn]'), { opacity: 1 }, { opacity: 0, duration: 0.6 }, 0.12);
+  // ...and what only sunlight makes arrives with it: cast shadows, rim light, warm haze
+  tl.fromTo(q('[data-day]'), { opacity: 0 }, { opacity: 1, duration: 0.55 }, 0.22);
+  // the shafts of light turn a few degrees as you scroll (no idle animation)
+  tl.fromTo(q('[data-rays]'), { rotation: -8 }, { rotation: 10, duration: 2 }, 0);
   tl.fromTo(q('[data-copy-a]'), { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: () => -window.innerHeight * 0.06, duration: 0.16 }, 0.18);
 
   // --- Scene 2: the turn. Shutter up, lights on, the words change.

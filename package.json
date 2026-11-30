@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "icons": "node scripts/make-icons.mjs",
+    "textures": "node scripts/make-textures.mjs",
     "screenshot": "node scripts/screenshot.mjs",
     "astro": "astro"
   },

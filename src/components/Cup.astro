@@ -26,7 +26,7 @@ const wispPaths = [
     {
       wispPaths.slice(0, steamWisps).map((d, i) => (
         <svg class={`wisp wisp-${i + 1}`} viewBox="0 0 300 420" preserveAspectRatio="xMidYMax meet" focusable="false">
-          <path d={d} fill="none" stroke-linecap="round" />
+          <path d={d} fill="none" stroke-linecap="round" style={`stroke:url(#${id('steamFade')})`} filter={`url(#${id('steamWarp')})`} />
         </svg>
       ))
     }
@@ -47,13 +47,38 @@ const wispPaths = [
         <stop offset="0" style="stop-color:var(--color-foam-50)"></stop>
         <stop offset="1" style="stop-color:var(--color-foam-300)"></stop>
       </linearGradient>
+      <!-- glazed porcelain: shade on the left, the light source on the right, and a warm
+           bounce from the table along the far edge -->
       <linearGradient id={id('body')} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" style="stop-color:var(--color-foam-200)"></stop>
-        <stop offset=".28" style="stop-color:var(--color-foam-50)"></stop>
-        <stop offset=".62" style="stop-color:var(--color-foam-100)"></stop>
-        <stop offset=".9" style="stop-color:var(--color-foam-300)"></stop>
+        <stop offset="0" style="stop-color:var(--color-foam-300)"></stop>
+        <stop offset=".22" style="stop-color:var(--color-foam-200)"></stop>
+        <stop offset=".55" style="stop-color:var(--color-foam-100)"></stop>
+        <stop offset=".76" style="stop-color:var(--color-foam-50)"></stop>
+        <stop offset=".93" style="stop-color:var(--color-foam-200)"></stop>
         <stop offset="1" style="stop-color:var(--color-crema-300)"></stop>
       </linearGradient>
+      <!-- a soft window reflection running down the glaze -->
+      <linearGradient id={id('spec')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--color-white);stop-opacity:0"></stop>
+        <stop offset=".18" style="stop-color:var(--color-white);stop-opacity:.9"></stop>
+        <stop offset=".7" style="stop-color:var(--color-white);stop-opacity:.45"></stop>
+        <stop offset="1" style="stop-color:var(--color-white);stop-opacity:0"></stop>
+      </linearGradient>
+      <radialGradient id={id('saucerShade')} cx="50%" cy="50%" r="50%">
+        <stop offset=".55" style="stop-color:var(--color-roast-900);stop-opacity:.28"></stop>
+        <stop offset="1" style="stop-color:var(--color-roast-900);stop-opacity:0"></stop>
+      </radialGradient>
+      <!-- steam: thick at the cup, thinning to nothing as it rises; edges torn by noise -->
+      <linearGradient id={id('steamFade')} gradientUnits="userSpaceOnUse" x1="0" y1="400" x2="0" y2="40">
+        <stop offset="0" style="stop-color:var(--color-foam-50);stop-opacity:.15"></stop>
+        <stop offset=".18" style="stop-color:var(--color-foam-50);stop-opacity:1"></stop>
+        <stop offset=".6" style="stop-color:var(--color-foam-50);stop-opacity:.55"></stop>
+        <stop offset="1" style="stop-color:var(--color-foam-50);stop-opacity:0"></stop>
+      </linearGradient>
+      <filter id={id('steamWarp')} x="-60%" y="-10%" width="220%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.028" numOctaves="2" seed="7"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" scale="44" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+      </filter>
       <linearGradient id={id('bodyShade')} x1="0" y1="0" x2="0" y2="1">
         <stop offset=".45" style="stop-color:var(--color-roast-700);stop-opacity:0"></stop>
         <stop offset="1" style="stop-color:var(--color-roast-700);stop-opacity:.35"></stop>
@@ -73,21 +98,32 @@ const wispPaths = [
     <ellipse cx="300" cy="424" rx="250" ry="48" style="fill:var(--color-foam-100)"></ellipse>
     <ellipse cx="300" cy="424" rx="150" ry="27" style="fill:var(--color-foam-200)"></ellipse>
     <ellipse cx="300" cy="428" rx="140" ry="26" style={`fill:url(#${id('well')})`}></ellipse>
+    <!-- saucer rim catches the light on the right -->
+    <path d="M420 470a262 56 0 0 0 135-46" fill="none" style="stroke:var(--color-white);opacity:.8" stroke-width="2.5" stroke-linecap="round"></path>
+    <path d="M60 414a250 48 0 0 1 90-30" fill="none" style="stroke:var(--color-roast-700);opacity:.12" stroke-width="2" stroke-linecap="round"></path>
+    <!-- where the cup sits, the saucer falls into shadow -->
+    <ellipse cx="292" cy="414" rx="150" ry="24" style={`fill:url(#${id('saucerShade')})`}></ellipse>
 
     <!-- handle -->
     <path d="M492 214c78-14 104 34 92 70-12 40-58 64-128 72" fill="none" style="stroke:var(--color-foam-300)" stroke-width="28" stroke-linecap="round"></path>
     <path d="M492 214c78-14 104 34 92 70-12 40-58 64-128 72" fill="none" style="stroke:var(--color-foam-100)" stroke-width="12" stroke-linecap="round" transform="translate(-3 -4)"></path>
+    <path d="M540 220c34 4 44 34 36 58" fill="none" style="stroke:var(--color-white);opacity:.85" stroke-width="4" stroke-linecap="round"></path>
 
     <!-- body -->
     <path d="M100 170c0 118 52 220 132 246q68 14 136 0c80-26 132-128 132-246a200 58 0 0 1-400 0Z" style={`fill:url(#${id('body')})`}></path>
     <path d="M100 170c0 118 52 220 132 246q68 14 136 0c80-26 132-128 132-246a200 58 0 0 1-400 0Z" style={`fill:url(#${id('bodyShade')})`}></path>
     <!-- terracotta glaze band -->
-    <path d="M103 206a197 57 0 0 0 394 0" fill="none" style="stroke:var(--color-terra-500)" stroke-width="7"></path>
-    <path d="M106 222a194 56 0 0 0 388 0" fill="none" style="stroke:var(--color-terra-500);opacity:.55" stroke-width="2.5"></path>
+    <path d="M103 206a197 57 0 0 0 394 0" fill="none" style="stroke:var(--color-terra-500)" stroke-width="5"></path>
+    <path d="M106 220a194 56 0 0 0 388 0" fill="none" style="stroke:var(--color-terra-500);opacity:.5" stroke-width="1.5"></path>
+    <!-- specular highlights: one long soft reflection and a crisp glint beside it -->
+    <path d="M402 236c6 50 0 96-18 134-4 9-14 6-11-4 14-38 18-80 14-126-1-10 14-14 15-4Z" style={`fill:url(#${id('spec')})`} opacity=".7"></path>
+    <path d="M430 230c2 22 0 42-5 60" fill="none" style="stroke:var(--color-white);opacity:.9" stroke-width="3.5" stroke-linecap="round"></path>
+    <path d="M140 250c10 60 40 112 86 146" fill="none" style="stroke:var(--color-foam-50);opacity:.35" stroke-width="6" stroke-linecap="round"></path>
 
     <!-- rim and inside -->
     <ellipse cx="300" cy="170" rx="200" ry="58" style="fill:var(--color-foam-50)"></ellipse>
     <ellipse cx="300" cy="172" rx="187" ry="51" style={`fill:url(#${id('inside')})`}></ellipse>
+    <path d="M360 226a200 58 0 0 0 132-36" fill="none" style="stroke:var(--color-white)" stroke-width="2.5" stroke-linecap="round"></path>
   </svg>
 
   <!-- the coffee (its own layer: only this small part repaints while the cup fills) -->
@@ -107,14 +143,31 @@ const wispPaths = [
       <clipPath id={id('mouth')}>
         <ellipse cx="300" cy="172" rx="187" ry="51"></ellipse>
       </clipPath>
+      <pattern id={id('foam')} width="70" height="70" patternUnits="userSpaceOnUse">
+        <image href="/textures/speckle.webp" width="70" height="70"></image>
+      </pattern>
+      <radialGradient id={id('glint')} cx="50%" cy="50%" r="50%">
+        <stop offset="0" style="stop-color:var(--color-white);stop-opacity:.75"></stop>
+        <stop offset="1" style="stop-color:var(--color-white);stop-opacity:0"></stop>
+      </radialGradient>
     </defs>
     <g clip-path={`url(#${id('mouth')})`}>
       <g class="cup-coffee" data-cup-coffee>
         <ellipse cx="300" cy="176" rx="186" ry="50" style={`fill:url(#${id('kopi')})`}></ellipse>
         <g class="cup-crema" data-cup-crema>
           <ellipse cx="300" cy="176" rx="186" ry="50" style={`fill:url(#${id('crema')})`}></ellipse>
-          <path d="M228 168c26-16 74-20 108-6s30 34-8 38-70-6-100-32Z" style="fill:var(--color-crema-300);opacity:.55"></path>
-          <ellipse cx="248" cy="160" rx="40" ry="8" style="fill:var(--color-foam-50);opacity:.22"></ellipse>
+          <path d="M228 168c26-16 74-20 108-6s30 34-8 38-70-6-100-32Z" style="fill:var(--color-crema-300);opacity:.5"></path>
+          <path d="M300 150c40-4 92 4 112 18-30-6-70-8-104-2Z" style="fill:var(--color-crema-500);opacity:.35"></path>
+          <!-- microfoam -->
+          <ellipse cx="300" cy="176" rx="186" ry="50" style={`fill:url(#${id('foam')})`} opacity=".22"></ellipse>
+          <!-- the window behind you, reflected in the surface -->
+          <ellipse cx="372" cy="160" rx="48" ry="9" style={`fill:url(#${id('glint')})`}></ellipse>
+          <ellipse cx="236" cy="168" rx="26" ry="5" style="fill:var(--color-foam-50);opacity:.18"></ellipse>
+          <!-- meniscus: the liquid climbs and darkens where it meets the porcelain -->
+          <ellipse cx="300" cy="176" rx="183" ry="48.5" fill="none" style="stroke:var(--color-roast-800);opacity:.45" stroke-width="5"></ellipse>
+          {[[156, 186, 3], [168, 194, 2], [440, 190, 2.5], [452, 182, 1.8], [190, 200, 1.6], [420, 198, 1.8]].map(([cx, cy, r]) => (
+            <circle cx={cx} cy={cy} r={r} style="fill:var(--color-crema-300);opacity:.7" />
+          ))}
         </g>
       </g>
       <!-- the front wall's shadow on the inside -->
@@ -161,19 +214,19 @@ const wispPaths = [
     width: 100%;
     height: 100%;
     overflow: visible;
-    opacity: 0.35;
-    filter: blur(7px);
+    opacity: 0.5;
+    filter: blur(5px);
     transform-origin: 50% 100%;
   }
   .wisp path {
     stroke: var(--color-foam-50);
-    stroke-width: 18;
+    stroke-width: 22;
   }
   .wisp-2 path {
-    stroke-width: 12;
+    stroke-width: 15;
   }
   .wisp-3 path {
-    stroke-width: 14;
+    stroke-width: 17;
   }
 
   :global(html.motion) .wisp {
@@ -199,10 +252,10 @@ const wispPaths = [
       transform: translate3d(0, 30px, 0) scale(0.92, 0.85);
     }
     30% {
-      opacity: 0.55;
+      opacity: 0.8;
     }
     70% {
-      opacity: 0.3;
+      opacity: 0.45;
     }
     100% {
       opacity: 0;
